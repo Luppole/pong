@@ -12,5 +12,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff
-      - run: ruff check --line-length 100 .
+      - run: ruff check .
       - run: python -m unittest discover tests

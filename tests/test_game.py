@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from computer import Computer, landing_y  # noqa: E402
-from game import HEIGHT, MAX_SPEED, PADDLE_HEIGHT, WALL_Y, Ball, Match  # noqa: E402
+from computer import Computer, landing_y
+from game import HEIGHT, MAX_SPEED, PADDLE_HEIGHT, WALL_Y, Ball, Match
 
 DT = 1 / 60
 
