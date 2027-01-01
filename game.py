@@ -21,9 +21,11 @@ class Paddle:
         self.x = x
         self.y = 0
         self.direction = 0  # 1 up, -1 down, 0 still
+        self.height = PADDLE_HEIGHT
+        self.shield = False  # a wall behind it that saves one miss
 
     def move(self, dt):
-        limit = HEIGHT / 2 - PADDLE_HEIGHT / 2
+        limit = HEIGHT / 2 - self.height / 2
         self.y = max(-limit, min(limit, self.y + self.direction * PADDLE_SPEED * dt))
 
 
@@ -35,6 +37,11 @@ class Ball:
     @property
     def speed(self):
         return math.hypot(self.dx, self.dy)
+
+    def faster(self, factor):
+        factor = min(factor, MAX_SPEED / self.speed)
+        self.dx *= factor
+        self.dy *= factor
 
     def serve(self, towards, rng=random):
         """Put the ball in the middle, heading to the left (-1) or right (1)."""
@@ -63,6 +70,7 @@ class Match:
 
     def _next_serve(self, towards):
         self.rally = 0
+        self.last_hit = None
         self.wait = SERVE_DELAY
         self.ball.serve(towards, self.rng)
 
@@ -75,7 +83,7 @@ class Match:
         return None
 
     def update(self, dt):
-        """Returns what happened: "wall", "paddle", "point", or None."""
+        """Returns what happened: "wall", "paddle", "shield", "point", or None."""
         if self.winner:
             return None
         self.left.move(dt)
@@ -102,6 +110,12 @@ class Match:
             return "paddle"
 
         if abs(ball.x) > GOAL_X:
+            if paddle.shield:
+                paddle.shield = False
+                ball.x = math.copysign(GOAL_X, ball.x)
+                ball.dx = -ball.dx
+                self.last_hit = paddle
+                return "shield"
             if ball.x > 0:
                 self.left_score += 1
             else:
@@ -122,17 +136,18 @@ class Match:
             return False
         part = (face - before) / (after - before)
         y = old_y + (ball.y - old_y) * part
-        return abs(y - paddle.y) <= PADDLE_HEIGHT / 2 + BALL_RADIUS
+        return abs(y - paddle.y) <= paddle.height / 2 + BALL_RADIUS
 
     def _bounce(self, paddle):
         """Where the ball hits the paddle decides the angle it leaves at."""
         ball = self.ball
         side = 1 if paddle.x > 0 else -1
-        offset = (ball.y - paddle.y) / (PADDLE_HEIGHT / 2 + BALL_RADIUS)
+        offset = (ball.y - paddle.y) / (paddle.height / 2 + BALL_RADIUS)
         angle = max(-1, min(1, offset)) * MAX_ANGLE
         speed = min(MAX_SPEED, ball.speed * SPEED_UP)
         ball.x = side * (abs(paddle.x) - 10 - BALL_RADIUS)
         ball.dx = -side * speed * math.cos(angle)
         ball.dy = speed * math.sin(angle)
+        self.last_hit = paddle
         self.rally += 1
         self.longest_rally = max(self.longest_rally, self.rally)
