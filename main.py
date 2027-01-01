@@ -1,8 +1,8 @@
 """Pong, drawn with Python's own turtle module. Run: python main.py"""
 import argparse
 import time
-from turtle import Screen, TurtleGraphicsError
 from tkinter import TclError
+from turtle import Screen, TurtleGraphicsError
 
 from ball import BallView
 from computer import LEVELS, Computer
