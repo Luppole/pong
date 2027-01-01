@@ -7,7 +7,7 @@ from game import WALL_Y
 LEVELS = {
     "easy": {"sees_from": 120, "error": 70},
     "medium": {"sees_from": -60, "error": 48},
-    "hard": {"sees_from": -400, "error": 30},
+    "hard": {"sees_from": -400, "error": 50},
 }
 
 

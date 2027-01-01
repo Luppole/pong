@@ -6,11 +6,15 @@ from turtle import Screen, TurtleGraphicsError
 
 from ball import BallView
 from computer import LEVELS, Computer
+from extras import Extras
+from extrasview import ExtrasView
 from game import HEIGHT, WIDTH, Match
 from paddle import PaddleView
+from records import Records
 from scoreboard import Net, Scoreboard
 
 FRAME_MS = 16
+NOTE_TIME = 2  # seconds that "grow: your paddle is longer" stays
 LONGEST_STEP = 0.05  # after a hiccup, don't let the ball leap across the screen
 
 
@@ -30,7 +34,13 @@ class Game:
         ]
         self.ball = BallView()
         self.board = Scoreboard()
-        self.computer = None
+        self.extras = Extras(self.match)
+        self.extras_view = ExtrasView()
+        self.with_extras = True
+        self.collected, self.note_left = None, 0
+        self.records = Records()
+        self.new_record = False
+        self.computer = self.level = None
         self.state = "menu"
         self.held = {}
         self.last = time.perf_counter()
@@ -44,6 +54,7 @@ class Game:
         for key, level in zip("123", LEVELS):
             self.screen.onkey(lambda level=level: self.start(level), key)
         self.screen.onkey(lambda: self.start(None), "4")
+        self.screen.onkey(self.toggle_extras, "5")
         self.screen.onkey(self.toggle_pause, "space")
         self.screen.onkey(self.menu, "Escape")
         self.screen.listen()
@@ -65,12 +76,20 @@ class Game:
         if self.state not in ("menu", "over"):
             return
         self.match.reset()
+        self.extras.clear()
+        self.collected = None
+        self.new_record = False
+        self.level = level
         # Against the computer you are on the left, and both sets of keys move you.
         self.computer = Computer(self.match.right, level) if level else None
         self.state = "play"
 
     def menu(self):
         self.state = "menu"
+
+    def toggle_extras(self):
+        if self.state in ("menu", "over"):
+            self.with_extras = not self.with_extras
 
     def toggle_pause(self):
         if self.state in ("play", "paused"):
@@ -88,8 +107,24 @@ class Game:
         if self.state == "play":
             self.move_paddles()
             self.match.update(dt)
+            if self.with_extras:
+                self.update_extras(dt)
             if self.match.winner:
-                self.state = "over"
+                self.finish()
+
+    def update_extras(self, dt):
+        self.note_left -= dt
+        collected = self.extras.update(dt)
+        if collected:
+            self.collected, self.note_left = collected, NOTE_TIME
+        elif self.note_left <= 0:
+            self.collected = None
+
+    def finish(self):
+        self.state = "over"
+        if self.computer:
+            self.new_record = self.records.add(
+                self.level, self.match.winner == "left", self.match.longest_rally)
 
     def draw(self):
         for view, paddle in self.views:
@@ -97,22 +132,26 @@ class Game:
         self.ball.show_at(self.match.ball)
         # The net would run through the text, so it only shows during play.
         self.net.show(self.state == "play")
+        playing = self.state == "play" and self.with_extras
+        self.extras_view.show(self.extras if playing else None, self.collected)
         if self.state in ("menu", "over"):
             self.ball.hideturtle()
         else:
             self.ball.showturtle()
 
+        again = ("1  Easy    2  Medium    3  Hard", "4  Two players",
+                 f"5  Extras: {'on' if self.with_extras else 'off'}")
         score = (self.match.left_score, self.match.right_score)
         if self.state == "menu":
             self.board.show(None, None, "PONG", (
-                "1  Easy    2  Medium    3  Hard", "4  Two players", "",
-                "Left: W and S    Right: arrow keys", "Space: pause    Esc: menu"))
+                *again, "", "Left: W and S    Right: arrow keys",
+                "Space: pause    Esc: menu", *self.records.lines()))
         elif self.state == "paused":
             self.board.show(*score, "PAUSED", ("Space to go on", "Esc for the menu"))
         elif self.state == "over":
             self.board.show(*score, self.result(), (
-                f"Longest rally: {self.match.longest_rally}", "",
-                "1  Easy    2  Medium    3  Hard", "4  Two players"))
+                f"Longest rally: {self.match.longest_rally}"
+                + ("  Your best yet!" if self.new_record else ""), "", *again))
         else:
             self.board.show(*score)
         self.screen.update()

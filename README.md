@@ -4,7 +4,7 @@ I made this when I was 12. It was one of my first real projects, in my first pro
 
 | Menu | Match |
 | --- | --- |
-| ![The menu](docs/menu.png) | ![A match in play](docs/match.png) |
+| ![The menu](docs/menu.png) | ![A match with an extra on the field](docs/extras.png) |
 
 ## Play
 
@@ -22,10 +22,24 @@ The first to 7 points wins. For a longer match, run `python main.py --points 11`
 | --- | --- |
 | `1` `2` `3` | Play against the computer: easy, medium or hard |
 | `4` | Play with two people |
+| `5` | Extras on or off |
 | `W` `S` | Move the left paddle |
 | `↑` `↓` | Move the right paddle, or yours against the computer |
 | `Space` | Pause |
 | `Esc` | Back to the menu |
+
+## Extras
+
+Now and then something floats over the field. Hit the ball through it and it's yours.
+
+| Extra | What it does |
+| --- | --- |
+| `+` grow | Your paddle is longer for 8 seconds |
+| `-` shrink | The other paddle is shorter for 8 seconds |
+| `!` rocket | The ball flies off one and a half times as fast |
+| `]` shield | A wall behind you saves one miss |
+
+The menu remembers how often you won at each level, and your longest rally. They are kept in `.pong.json` in your home folder.
 
 ## How it works
 
@@ -37,8 +51,10 @@ The first to 7 points wins. For a longer match, run `python main.py --points 11`
 | --- | --- |
 | `game.py` | The rules, with no drawing code |
 | `computer.py` | The computer player |
+| `extras.py` | The extras, also with no drawing code |
+| `records.py` | Saves your wins and longest rally |
 | `main.py` | The window, the keys and the game loop |
-| `ball.py`, `paddle.py`, `scoreboard.py` | Drawing with `turtle` |
+| `ball.py`, `paddle.py`, `scoreboard.py`, `extrasview.py` | Drawing with `turtle` |
 
 Run the tests with `python -m unittest discover tests`.
 
