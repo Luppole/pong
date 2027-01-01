@@ -96,6 +96,16 @@ class ComputerTest(unittest.TestCase):
                 break
         self.assertEqual(match.winner, "right")
 
+    def test_the_hard_level_can_be_beaten(self):
+        rng = random.Random(3)
+        match = Match(win_score=7, rng=rng)
+        players = Computer(match.left, "hard", rng), Computer(match.right, "hard", rng)
+        for _ in range(60 * 60 * 30):
+            for player in players:
+                player.update(match.ball)
+            match.update(DT)
+        self.assertTrue(match.winner)
+
 
 if __name__ == "__main__":
     unittest.main()
